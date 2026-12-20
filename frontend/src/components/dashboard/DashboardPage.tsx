@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import { Card, PageHeader, Spinner, StatCard, formatMoney } from '../ui'
 
 interface SystemDashboard {
@@ -19,14 +20,19 @@ interface Community {
   currency: string
 }
 
+const MANAGE = ['super_admin', 'admin']
+const EDIT = [...MANAGE, 'editor']
+
 const quickActions = [
-  { href: '/connections', label: 'Register a connection' },
-  { href: '/billing', label: 'Generate bills' },
-  { href: '/expenses', label: 'Record an expense' },
-  { href: '/maintenance', label: 'Review issue reports' },
+  { href: '/connections', label: 'Register a connection', roles: MANAGE },
+  { href: '/billing', label: 'Generate bills', roles: EDIT },
+  { href: '/expenses', label: 'Record an expense', roles: EDIT },
+  { href: '/maintenance', label: 'Review issue reports', roles: EDIT },
 ]
 
 export default function DashboardPage() {
+  const { user } = useAuth()
+  const actions = quickActions.filter((a) => user && a.roles.includes(user.role))
   const [data, setData] = useState<SystemDashboard | null>(null)
   const [communities, setCommunities] = useState<Community[]>([])
   const [loading, setLoading] = useState(true)
@@ -105,7 +111,7 @@ export default function DashboardPage() {
       <Card className="mt-6 p-5">
         <h2 className="text-sm font-semibold text-gray-900 mb-3">Common tasks</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {quickActions.map((action) => (
+          {actions.map((action) => (
             <a
               key={action.href}
               href={action.href}
