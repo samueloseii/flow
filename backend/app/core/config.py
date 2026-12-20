@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
 
+    # Development only: lets the super admin wipe every record (Settings → System).
+    # Set ALLOW_DB_RESET=false once real committee data is entered.
+    ALLOW_DB_RESET: bool = True
+
     # App
     DEFAULT_CURRENCY: str = "USD"
     SUPPORTED_CURRENCIES: list[str] = ["USD", "NIO", "HNL"]

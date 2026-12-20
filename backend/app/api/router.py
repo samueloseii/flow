@@ -15,6 +15,7 @@ from app.api.endpoints import (
     partners,
     readings,
     sync,
+    system,
     tariffs,
     water_committees,
 )
@@ -36,3 +37,4 @@ api_router.include_router(sync.router)
 api_router.include_router(water_committees.router)
 api_router.include_router(tariffs.router)
 api_router.include_router(readings.router)
+api_router.include_router(system.router)
