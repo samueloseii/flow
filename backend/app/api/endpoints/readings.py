@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.deps import ADMIN_ROLES, get_current_user, require_role
+from app.api.deps import MANAGE_ROLES, get_current_user, require_role
 from app.db.session import get_db
 from app.models.billing import Invoice
 from app.models.community import Community
@@ -143,7 +143,7 @@ class ImportResult(BaseModel):
 
 
 @router.get("/import/template")
-def import_template(current_user: User = Depends(require_role(*ADMIN_ROLES))):
+def import_template(current_user: User = Depends(require_role(*MANAGE_ROLES))):
     return {
         "required_columns": list(REQUIRED_COLUMNS),
         "optional_columns": list(OPTIONAL_COLUMNS),
@@ -159,7 +159,7 @@ async def import_connections(
     community_id: uuid.UUID | None = Query(None),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     """Load connections (and their meters) for one community from a CSV file.
 

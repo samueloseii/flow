@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Calculator, Pencil, Plus, Trash2 } from 'lucide-react'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import {
   Badge, Card, EmptyState, Field, Modal, PageHeader, Spinner, formatMoney,
   inputClass, primaryButtonClass, secondaryButtonClass,
@@ -73,6 +74,7 @@ function describe(t: Tariff) {
 }
 
 export default function TariffsPage() {
+  const { canManage, canEdit } = useAuth()
   const [tariffs, setTariffs] = useState<Tariff[]>([])
   const [committees, setCommittees] = useState<Committee[]>([])
   const [loading, setLoading] = useState(true)
@@ -144,7 +146,7 @@ export default function TariffsPage() {
       <PageHeader
         title="Tariffs"
         subtitle="Rising block tariffs set by each water committee. Assign a tariff to a connection from its page; the committee's default applies otherwise."
-        actions={<button onClick={openNew} className={primaryButtonClass} disabled={committees.length === 0}><Plus className="h-4 w-4" />New tariff</button>}
+        actions={canManage && <button onClick={openNew} className={primaryButtonClass} disabled={committees.length === 0}><Plus className="h-4 w-4" />New tariff</button>}
       />
       {loading ? <Spinner /> : committees.length === 0 ? (
         <EmptyState icon={Calculator} title="Add a water committee first" hint="Tariffs belong to a water committee." />
@@ -162,8 +164,8 @@ export default function TariffsPage() {
                   <td className="px-5 py-3 text-gray-600 text-xs">{describe(t)}</td>
                   <td className="px-5 py-3 text-right text-gray-600">{t.connection_count}</td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
-                    <button onClick={() => openEdit(t)} className="text-gray-400 hover:text-primary-600 mr-3" title="Edit"><Pencil className="h-4 w-4" /></button>
-                    <button onClick={() => remove(t)} className="text-gray-400 hover:text-red-600" title="Delete"><Trash2 className="h-4 w-4" /></button>
+                    {canEdit && <button onClick={() => openEdit(t)} className="text-gray-400 hover:text-primary-600 mr-3" title="Edit"><Pencil className="h-4 w-4" /></button>}
+                    {canManage && <button onClick={() => remove(t)} className="text-gray-400 hover:text-red-600" title="Delete"><Trash2 className="h-4 w-4" /></button>}
                   </td>
                 </tr>
               ))}

@@ -28,6 +28,10 @@ interface AuthContextType extends AuthState {
   logout: () => void
   isAdmin: boolean
   isField: boolean
+  /** Create and delete records, add people (system administrator, administrator). */
+  canManage: boolean
+  /** Edit records, record payments, bills and expenses (also the treasurer). Viewers only read. */
+  canEdit: boolean
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -35,6 +39,8 @@ const AuthContext = createContext<AuthContextType | null>(null)
 // Treasurers administer billing from the office; only operators/readers work in the field.
 const ADMIN_ROLES = ['super_admin', 'admin', 'editor', 'viewer']
 const FIELD_ROLES = ['operator']
+const MANAGE_ROLES = ['super_admin', 'admin']
+const EDIT_ROLES = [...MANAGE_ROLES, 'editor']
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [auth, setAuth] = useState<AuthState>({
@@ -83,9 +89,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isAdmin = !!auth.user && ADMIN_ROLES.includes(auth.user.role)
   const isField = !!auth.user && FIELD_ROLES.includes(auth.user.role)
+  const canManage = !!auth.user && MANAGE_ROLES.includes(auth.user.role)
+  const canEdit = !!auth.user && EDIT_ROLES.includes(auth.user.role)
 
   return (
-    <AuthContext.Provider value={{ ...auth, login, logout, isAdmin, isField }}>
+    <AuthContext.Provider value={{ ...auth, login, logout, isAdmin, isField, canManage, canEdit }}>
       {children}
     </AuthContext.Provider>
   )

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Gauge, Upload } from 'lucide-react'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import {
   Badge, Card, EmptyState, Field, Modal, PageHeader, Spinner, formatDateTime,
   inputClass, primaryButtonClass, secondaryButtonClass,
@@ -30,6 +31,7 @@ interface Committee { id: string; name: string }
 interface Community { id: string; name: string; water_committee_id: string | null }
 
 export default function ReadingsPage() {
+  const { canManage } = useAuth()
   const [readings, setReadings] = useState<Reading[]>([])
   const [committees, setCommittees] = useState<Committee[]>([])
   const [communities, setCommunities] = useState<Community[]>([])
@@ -83,7 +85,7 @@ export default function ReadingsPage() {
       <PageHeader
         title="Meter readings"
         subtitle="Every reading as recorded in the field, and the bill each one went into"
-        actions={<button onClick={() => { setImportResult(null); setImportError(''); setFile(null); setImportCommunity(communities[0]?.id ?? ''); setShowImport(true) }} className={secondaryButtonClass}><Upload className="h-4 w-4" />Import connections (CSV)</button>}
+        actions={canManage && <button onClick={() => { setImportResult(null); setImportError(''); setFile(null); setImportCommunity(communities[0]?.id ?? ''); setShowImport(true) }} className={secondaryButtonClass}><Upload className="h-4 w-4" />Import connections (CSV)</button>}
       />
       <Card className="mb-4">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">

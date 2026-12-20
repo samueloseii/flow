@@ -4,7 +4,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import ADMIN_ROLES, require_role
+from app.api.deps import ADMIN_ROLES, MANAGE_ROLES, require_role
 from app.db.session import get_db
 from app.models.community import Community
 from app.models.tariff import Tariff
@@ -165,7 +165,7 @@ def update_expense(
 def delete_expense(
     expense_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     expense = db.query(Expense).filter(Expense.id == expense_id).first()
     if not expense:

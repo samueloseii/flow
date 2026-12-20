@@ -4,7 +4,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import ADMIN_ROLES, FIELD_ROLES, get_current_user, require_role
+from app.api.deps import ADMIN_ROLES, MANAGE_ROLES, FIELD_ROLES, get_current_user, require_role
 from app.core.config import settings
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.db.session import get_db
@@ -197,7 +197,7 @@ def reset_password(
     user_id: uuid.UUID,
     payload: PasswordReset,
     db: Session = Depends(get_db),
-    _: User = Depends(require_role(*ADMIN_ROLES)),
+    _: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     """An administrator sets a new password for someone who lost theirs."""
     if len(payload.new_password) < 8:
@@ -238,7 +238,7 @@ def update_user(
     user_id: uuid.UUID,
     payload: UserUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     """An administrator corrects someone's details, role or place in the hierarchy."""
     user = db.query(User).filter(User.id == user_id).first()
@@ -282,7 +282,7 @@ def update_user(
 def delete_user(
     user_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     if user_id == current_user.id:
         raise HTTPException(

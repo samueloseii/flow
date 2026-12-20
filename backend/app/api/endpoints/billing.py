@@ -1,13 +1,13 @@
 import math
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.api.deps import ADMIN_ROLES, get_current_user, require_role
+from app.api.deps import ADMIN_ROLES, MANAGE_ROLES, get_current_user, require_role
 from app.db.session import get_db
 from app.models.billing import Invoice, InvoiceStatus, Payment
 from app.models.community import Community
@@ -54,6 +54,25 @@ def _invoice_response(invoice: Invoice, connection: Connection | None) -> Invoic
     return response
 
 
+def _mark_overdue(db: Session, rows) -> None:
+    """An unpaid bill past its due date is overdue; refresh this whenever bills are listed."""
+    now = datetime.now(timezone.utc)
+    changed = False
+    for invoice, _connection in rows:
+        due = invoice.due_date
+        if due is not None and due.tzinfo is None:
+            due = due.replace(tzinfo=timezone.utc)
+        if (
+            invoice.status in (InvoiceStatus.PENDING, InvoiceStatus.PARTIAL)
+            and due is not None
+            and due < now
+        ):
+            invoice.status = InvoiceStatus.OVERDUE
+            changed = True
+    if changed:
+        db.commit()
+
+
 @router.get("/invoices", response_model=list[InvoiceResponse])
 def list_invoices(
     connection_id: uuid.UUID | None = Query(None),
@@ -97,6 +116,7 @@ def list_invoices(
         .limit(limit)
         .all()
     )
+    _mark_overdue(db, rows)
     return [_invoice_response(invoice, connection) for invoice, connection in rows]
 
 
@@ -466,7 +486,7 @@ def _recalculate_invoice(db: Session, invoice: Invoice) -> None:
 def delete_invoice(
     invoice_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
     if not invoice:
@@ -493,7 +513,7 @@ def delete_invoice(
 def delete_payment(
     payment_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     """Reverse a payment and restore the balances it settled."""
     payment = db.query(Payment).filter(Payment.id == payment_id).first()

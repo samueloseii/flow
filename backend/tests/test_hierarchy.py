@@ -459,3 +459,137 @@ def test_expenses_maintenance_and_partner_dashboard_load(client, auth):
     assert client.get(f"{API}/maintenance/", headers=auth).status_code == 200
     r = client.get(f"{API}/dashboard/partner/{partner['id']}", headers=auth)
     assert r.status_code == 200, r.text
+
+
+def test_payments_by_treasurer_not_operator_and_overdue(client, auth):
+    partner, committee, comm_a, *_ = _setup(client, auth)
+    client.post(
+        f"{API}/tariffs/",
+        json={"name": "Flat", "water_committee_id": committee["id"], "base_rate": 3.0,
+              "thresholds": [10], "rates": [0, 0.5], "is_default": True},
+        headers=auth,
+    )
+    hh = client.post(
+        f"{API}/connections/",
+        json={"account_number": "P-1", "contact_name": "Payer", "community_id": comm_a["id"],
+              "meter_serial_number": "P-M1", "meter_initial_reading": 0},
+        headers=auth,
+    ).json()
+    r = client.post(
+        f"{API}/auth/users",
+        json={"email": "wc2@test.org", "password": "password1", "full_name": "A", "role": "admin",
+              "parent_level": "water_committee", "parent_id": committee["id"]},
+        headers=auth,
+    )
+    assert r.status_code == 201, r.text
+    wc_auth = _login(client, "wc2@test.org", "password1")
+    for email, role in (("tr2@test.org", "editor"), ("op9@test.org", "operator")):
+        r = client.post(
+            f"{API}/auth/users",
+            json={"email": email, "password": "password1", "full_name": "x", "role": role},
+            headers=wc_auth,
+        )
+        assert r.status_code == 201, r.text
+    tr_auth = _login(client, "tr2@test.org", "password1")
+    op_auth = _login(client, "op9@test.org", "password1")
+
+    now = datetime.now(timezone.utc)
+    # a bill whose due date has already passed
+    r = client.post(
+        f"{API}/billing/invoices",
+        json={"connection_id": hh["id"], "billing_period_start": (now - timedelta(days=60)).isoformat(),
+              "billing_period_end": (now - timedelta(days=31)).isoformat(),
+              "due_date": (now - timedelta(days=10)).isoformat(), "consumption_m3": 5,
+              "fixed_charge": 3.0, "variable_charge": 0, "total_amount": 3.0, "currency": "USD"},
+        headers=auth,
+    )
+    assert r.status_code == 201, r.text
+    invoice = r.json()
+    listed = client.get(f"{API}/billing/invoices", params={"connection_id": hh["id"]}, headers=tr_auth).json()
+    assert listed[0]["status"] == "overdue"
+
+    payment = {"connection_id": hh["id"], "invoice_id": invoice["id"], "amount": 3.0,
+               "payment_date": now.isoformat(), "payment_method": "cash", "receipt_number": "R-1"}
+    assert client.post(f"{API}/billing/payments", json=payment, headers=op_auth).status_code == 403
+    r = client.post(f"{API}/billing/payments", json=payment, headers=tr_auth)
+    assert r.status_code == 201, r.text
+    listed = client.get(f"{API}/billing/invoices", params={"connection_id": hh["id"]}, headers=tr_auth).json()
+    assert listed[0]["status"] == "paid" and listed[0]["balance_due"] == 0
+    history = client.get(f"{API}/billing/payments", params={"connection_id": hh["id"]}, headers=tr_auth).json()
+    assert len(history) == 1 and history[0]["receipt_number"] == "R-1"
+
+    # the treasurer's dashboard shows its committee's figures
+    r = client.get(f"{API}/dashboard/system", headers=tr_auth)
+    assert r.status_code == 200, r.text
+    assert r.json()["total_revenue"] == 3.0 and r.json()["total_connections"] == 1
+
+
+def test_each_role_has_its_own_powers(client, auth):
+    """Administrator creates and deletes; treasurer (editor) edits and records money; viewer only reads."""
+    _, committee, comm_a, *_ = _setup(client, auth)
+    tariff = client.post(
+        f"{API}/tariffs/",
+        json={"name": "Std", "water_committee_id": committee["id"], "base_rate": 2.0,
+              "thresholds": [10], "rates": [0, 0.5], "is_default": True},
+        headers=auth,
+    ).json()
+    conn = client.post(
+        f"{API}/connections/",
+        json={"account_number": "ROLE-1", "contact_name": "Roles", "community_id": comm_a["id"],
+              "meter_serial_number": "ROLE-M1", "meter_initial_reading": 0},
+        headers=auth,
+    ).json()
+    r = client.post(
+        f"{API}/auth/users",
+        json={"email": "wc-roles@test.org", "password": "password1", "full_name": "A", "role": "admin",
+              "parent_level": "water_committee", "parent_id": committee["id"]},
+        headers=auth,
+    )
+    assert r.status_code == 201, r.text
+    admin = _login(client, "wc-roles@test.org", "password1")
+    users = {}
+    for email, role in (("tr-roles@test.org", "editor"), ("vw-roles@test.org", "viewer")):
+        r = client.post(
+            f"{API}/auth/users",
+            json={"email": email, "password": "password1", "full_name": "x", "role": role},
+            headers=admin,
+        )
+        assert r.status_code == 201, r.text
+        users[role] = r.json()["id"]
+    editor = _login(client, "tr-roles@test.org", "password1")
+    viewer = _login(client, "vw-roles@test.org", "password1")
+
+    now = datetime.now(timezone.utc).isoformat()
+    expense = {"expense_date": now, "amount": 5, "description": "Chlorine", "community_id": comm_a["id"]}
+    payment = {"connection_id": conn["id"], "amount": 1.0, "payment_date": now, "payment_method": "cash"}
+
+    # viewer: read only
+    assert client.get(f"{API}/connections/", headers=viewer).status_code == 200
+    assert client.patch(f"{API}/connections/{conn['id']}", json={"contact_name": "V"}, headers=viewer).status_code == 403
+    assert client.post(f"{API}/expenses/", json=expense, headers=viewer).status_code == 403
+    assert client.post(f"{API}/billing/payments", json=payment, headers=viewer).status_code == 403
+
+    # editor (treasurer): edits and records money, cannot create structure, delete or manage people
+    assert client.patch(f"{API}/connections/{conn['id']}", json={"contact_name": "E"}, headers=editor).status_code == 200
+    assert client.patch(f"{API}/tariffs/{tariff['id']}", json={"name": "Std 2"}, headers=editor).status_code == 200
+    exp = client.post(f"{API}/expenses/", json=expense, headers=editor)
+    assert exp.status_code == 201, exp.text
+    pay = client.post(f"{API}/billing/payments", json=payment, headers=editor)
+    assert pay.status_code == 201, pay.text
+    forbidden = [
+        client.post(f"{API}/connections/", json={"account_number": "ROLE-2", "contact_name": "x", "community_id": comm_a["id"]}, headers=editor),
+        client.post(f"{API}/tariffs/", json={"name": "New", "water_committee_id": committee["id"], "base_rate": 1.0}, headers=editor),
+        client.delete(f"{API}/tariffs/{tariff['id']}", headers=editor),
+        client.delete(f"{API}/expenses/{exp.json()['id']}", headers=editor),
+        client.delete(f"{API}/billing/payments/{pay.json()['id']}", headers=editor),
+        client.delete(f"{API}/connections/{conn['id']}", headers=editor),
+        client.patch(f"{API}/auth/users/{users['viewer']}", json={"full_name": "y"}, headers=editor),
+        client.post(f"{API}/auth/users/{users['viewer']}/password", json={"new_password": "password2"}, headers=editor),
+        client.delete(f"{API}/auth/users/{users['viewer']}", headers=editor),
+    ]
+    assert [r.status_code for r in forbidden] == [403] * len(forbidden), [r.text for r in forbidden]
+
+    # administrator: may delete
+    assert client.delete(f"{API}/billing/payments/{pay.json()['id']}", headers=admin).status_code == 204
+    assert client.delete(f"{API}/expenses/{exp.json()['id']}", headers=admin).status_code == 204
+    assert client.delete(f"{API}/auth/users/{users['viewer']}", headers=admin).status_code == 204

@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { Plus, Trash2, Wallet } from 'lucide-react'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import {
   Badge,
   Card,
@@ -46,6 +47,7 @@ interface Community {
 const categories = ['maintenance', 'administrative', 'other']
 
 export default function ExpensesPage() {
+  const { canManage, canEdit } = useAuth()
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [summary, setSummary] = useState<Summary | null>(null)
   const [communities, setCommunities] = useState<Community[]>([])
@@ -131,7 +133,7 @@ export default function ExpensesPage() {
         title="Expenses"
         subtitle="Money the system spends — kept separate from maintenance reports."
         actions={
-          <button
+          canEdit && <button
             onClick={() => {
               setForm({
                 expense_date: new Date().toISOString().slice(0, 10),
@@ -238,13 +240,13 @@ export default function ExpensesPage() {
                       {formatMoney(exp.currency, exp.amount)}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button
+                      {canManage && <button
                         onClick={() => handleDelete(exp.id)}
                         className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"
                         title="Delete expense"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}
