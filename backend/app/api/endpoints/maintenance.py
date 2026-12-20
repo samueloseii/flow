@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import ADMIN_ROLES, READING_ROLES, get_current_user, require_role
+from app.api.deps import ADMIN_ROLES, MANAGE_ROLES, READING_ROLES, get_current_user, require_role
 from app.db.session import get_db
 from app.models.community import Community
 from app.services.scope import require_committee, visible_committee_ids
@@ -134,7 +134,7 @@ def update_maintenance(
 def delete_maintenance(
     record_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*ADMIN_ROLES)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     record = db.query(MaintenanceRecord).filter(MaintenanceRecord.id == record_id).first()
     if not record:

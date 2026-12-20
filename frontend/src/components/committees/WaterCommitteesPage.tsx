@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Building2, Plus, Trash2 } from 'lucide-react'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import {
   Card, EmptyState, Field, Modal, PageHeader, Spinner, formatMoney,
   inputClass, primaryButtonClass, secondaryButtonClass,
@@ -39,6 +40,7 @@ interface Financials {
 const emptyForm = { name: '', partner_id: '', new_partner_name: '', country: '', region: '', contact_name: '', contact_phone: '' }
 
 export default function WaterCommitteesPage() {
+  const { canManage } = useAuth()
   const [committees, setCommittees] = useState<Committee[]>([])
   const [partners, setPartners] = useState<{ id: string; name: string }[]>([])
   const [loading, setLoading] = useState(true)
@@ -94,7 +96,7 @@ export default function WaterCommitteesPage() {
       <PageHeader
         title="Water committees"
         subtitle="The bodies that run the water systems. Each committee manages its communities, tariffs and money."
-        actions={<button onClick={() => { setForm({ ...emptyForm, partner_id: partners[0]?.id ?? '' }); setError(''); setShowForm(true) }} className={primaryButtonClass}><Plus className="h-4 w-4" />New committee</button>}
+        actions={canManage && <button onClick={() => { setForm({ ...emptyForm, partner_id: partners[0]?.id ?? '' }); setError(''); setShowForm(true) }} className={primaryButtonClass}><Plus className="h-4 w-4" />New committee</button>}
       />
       {loading ? <Spinner /> : committees.length === 0 ? (
         <EmptyState icon={Building2} title="No water committees yet" hint="Add the committee first, then its communities and connections." />
@@ -110,7 +112,7 @@ export default function WaterCommitteesPage() {
                       <p className="text-xs text-gray-500 mt-0.5">{c.partner_name ?? '—'}{c.region ? ` · ${c.region}` : ''}</p>
                       <p className="text-xs text-gray-500 mt-1">{c.community_count} communities · {c.connection_count} connections</p>
                     </div>
-                    <button onClick={(e) => { e.stopPropagation(); remove(c) }} className="text-gray-400 hover:text-red-600" title="Delete"><Trash2 className="h-4 w-4" /></button>
+                    {canManage && <button onClick={(e) => { e.stopPropagation(); remove(c) }} className="text-gray-400 hover:text-red-600" title="Delete"><Trash2 className="h-4 w-4" /></button>}
                   </div>
                 </li>
               ))}

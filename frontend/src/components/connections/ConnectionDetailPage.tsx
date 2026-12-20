@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import { Connection } from './ConnectionsPage'
 import {
   Badge,
@@ -99,6 +100,7 @@ interface Detail {
 }
 
 export default function ConnectionDetailPage() {
+  const { canEdit } = useAuth()
   const { connectionId } = useParams()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<Detail | null>(null)
@@ -337,6 +339,7 @@ export default function ConnectionDetailPage() {
             <p className="text-xs text-gray-500">Bills for this connection use this tariff; otherwise the committee's default.</p>
           </div>
           <select
+            disabled={!canEdit}
             className={`${inputClass} w-64`}
             value={(detail.connection as { tariff_id?: string | null }).tariff_id ?? ''}
             onChange={(e) => assignTariff(e.target.value)}
@@ -354,7 +357,7 @@ export default function ConnectionDetailPage() {
       <Card className="overflow-hidden mt-8">
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900">Meters</h2>
-          <button
+          {canEdit && <button
             className={secondaryButtonClass}
             onClick={() => {
               setMeterForm({ serial_number: '', brand: '', initial_reading: '0', final_reading_of_old_meter: '', retire_existing_as: 'replaced' })
@@ -364,7 +367,7 @@ export default function ConnectionDetailPage() {
           >
             <Plus className="h-4 w-4" />
             {detail.meters.some((m) => m.status === 'active') ? 'Replace meter' : 'Add meter'}
-          </button>
+          </button>}
         </div>
         {detail.meters.length === 0 ? (
           <div className="p-6"><EmptyState icon={Gauge} title="No meter" hint="Add a meter so operators can record readings." /></div>

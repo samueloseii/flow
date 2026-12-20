@@ -210,7 +210,7 @@ export default function BillingPage() {
         title="Billing"
         subtitle="Bills by connection, with the consumption they were charged for."
         actions={
-          <button
+          canRecord && <button
             onClick={() => {
               setGenForm({ community_id: communityId, ...defaultPeriod() })
               setGenerateError('')

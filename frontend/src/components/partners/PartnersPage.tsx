@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Handshake, Plus, Trash2 } from 'lucide-react'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import { Card, EmptyState, Field, Modal, PageHeader, Spinner, inputClass, primaryButtonClass, secondaryButtonClass } from '../ui'
 
 interface Partner {
@@ -21,6 +22,7 @@ interface Organization { id: string; name: string; partners_count: number }
 const emptyForm = { organization_id: '', new_organization_name: '', name: '', country: '', contact_name: '', contact_email: '', contact_phone: '', description: '' }
 
 export default function PartnersPage() {
+  const { canManage } = useAuth()
   const [partners, setPartners] = useState<Partner[]>([])
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [loading, setLoading] = useState(true)
@@ -74,7 +76,7 @@ export default function PartnersPage() {
       <PageHeader
         title="Partners"
         subtitle="Organization → Partner. Partners support water committees; each partner's administrators see only their own committees."
-        actions={<button onClick={() => { setForm({ ...emptyForm, organization_id: organizations[0]?.id ?? '' }); setError(''); setShowForm(true) }} className={primaryButtonClass}><Plus className="h-4 w-4" />New partner</button>}
+        actions={canManage && <button onClick={() => { setForm({ ...emptyForm, organization_id: organizations[0]?.id ?? '' }); setError(''); setShowForm(true) }} className={primaryButtonClass}><Plus className="h-4 w-4" />New partner</button>}
       />
       {loading ? <Spinner /> : partners.length === 0 ? (
         <EmptyState icon={Handshake} title="No partners yet" hint="Add a partner, then its water committees." />
@@ -107,7 +109,7 @@ export default function PartnersPage() {
                   </td>
                   <td className="px-5 py-3 text-right text-gray-700">{p.communities_count}</td>
                   <td className="px-5 py-3 text-right">
-                    <button onClick={() => remove(p)} className="text-gray-400 hover:text-red-600" title="Delete"><Trash2 className="h-4 w-4" /></button>
+                    {canManage && <button onClick={() => remove(p)} className="text-gray-400 hover:text-red-600" title="Delete"><Trash2 className="h-4 w-4" /></button>}
                   </td>
                 </tr>
               ))}

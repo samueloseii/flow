@@ -419,13 +419,15 @@ export default function UsersPage() {
                           <Pencil className="h-4 w-4" />
                         </button>
                       )}
-                      <button
-                        className="text-gray-400 hover:text-primary-600"
-                        aria-label={`Change ${m.full_name}'s password`}
-                        onClick={() => resetPassword(m)}
-                      >
-                        <KeyRound className="h-4 w-4" />
-                      </button>
+                      {canAdd && (
+                        <button
+                          className="text-gray-400 hover:text-primary-600"
+                          aria-label={`Change ${m.full_name}'s password`}
+                          onClick={() => resetPassword(m)}
+                        >
+                          <KeyRound className="h-4 w-4" />
+                        </button>
+                      )}
                       {canAdd && (
                         <button
                           className="text-gray-400 hover:text-red-600"

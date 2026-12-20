@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { MapPin, Plus, Trash2 } from 'lucide-react'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import {
   Card,
   EmptyState,
@@ -38,6 +39,7 @@ const emptyForm = {
 }
 
 export default function CommunitiesPage() {
+  const { canManage } = useAuth()
   const [communities, setCommunities] = useState<Community[]>([])
   const [committees, setCommittees] = useState<Committee[]>([])
   const [loading, setLoading] = useState(true)
@@ -108,10 +110,12 @@ export default function CommunitiesPage() {
         title="Communities"
         subtitle="Each community is a water system run by a water committee. Tariffs are set under Tariffs."
         actions={
-          <button onClick={openForm} className={primaryButtonClass}>
-            <Plus className="h-4 w-4" />
-            New community
-          </button>
+          canManage && (
+            <button onClick={openForm} className={primaryButtonClass}>
+              <Plus className="h-4 w-4" />
+              New community
+            </button>
+          )
         }
       />
 
@@ -138,13 +142,13 @@ export default function CommunitiesPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <button
+                  {canManage && <button
                     aria-label={`Delete ${c.name}`}
                     className="text-gray-300 hover:text-red-600"
                     onClick={() => remove(c)}
                   >
                     <Trash2 className="h-4 w-4" />
-                  </button>
+                  </button>}
                 </div>
               </div>
               <dl className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-3 text-sm">

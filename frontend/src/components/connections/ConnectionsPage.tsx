@@ -67,7 +67,7 @@ const emptyForm = {
 }
 
 export default function ConnectionsPage() {
-  const { user } = useAuth()
+  const { user, canManage } = useAuth()
   const navigate = useNavigate()
   const [connections, setConnections] = useState<Connection[]>([])
   const [communities, setCommunities] = useState<Community[]>([])
@@ -168,10 +168,12 @@ export default function ConnectionsPage() {
         title="Connections"
         subtitle="Water accounts, one per connection. Opened by the water committee administrator; readings follow the active meter."
         actions={
-          <button onClick={openForm} className={primaryButtonClass}>
-            <Plus className="h-4 w-4" />
-            Register connection
-          </button>
+          canManage && (
+            <button onClick={openForm} className={primaryButtonClass}>
+              <Plus className="h-4 w-4" />
+              Register connection
+            </button>
+          )
         }
       />
 
@@ -243,7 +245,7 @@ export default function ConnectionsPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-3">
-                        <button
+                        {canManage && <button
                           aria-label={`Delete ${h.account_number}`}
                           className="text-gray-300 hover:text-red-600"
                           onClick={(e) => {
@@ -252,7 +254,7 @@ export default function ConnectionsPage() {
                           }}
                         >
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </button>}
                         <ChevronRight className="h-4 w-4 text-gray-300" />
                       </div>
                     </td>

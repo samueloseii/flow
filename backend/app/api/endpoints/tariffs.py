@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_role
+from app.api.deps import MANAGE_ROLES, get_current_user, require_role
 from app.db.session import get_db
 from app.models.connection import Connection
 from app.models.tariff import Tariff
@@ -50,7 +50,7 @@ def list_tariffs(
 def create_tariff(
     payload: TariffCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*TARIFF_EDITORS)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     require_committee(db, current_user, payload.water_committee_id)
     tariff = Tariff(**payload.model_dump())
@@ -121,7 +121,7 @@ def update_tariff(
 def delete_tariff(
     tariff_id: uuid.UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_role(*TARIFF_EDITORS)),
+    current_user: User = Depends(require_role(*MANAGE_ROLES)),
 ):
     tariff = _require_tariff(db, current_user, tariff_id)
     if db.query(Connection).filter(Connection.tariff_id == tariff_id).count():

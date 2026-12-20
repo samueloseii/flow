@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MessageCircle, Trash2, Wrench } from 'lucide-react'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 import {
   Badge,
   Card,
@@ -32,6 +33,7 @@ const statuses = ['reported', 'in_progress', 'completed', 'deferred']
 const priorities = ['low', 'medium', 'high', 'critical']
 
 export default function MaintenancePage() {
+  const { canManage, canEdit } = useAuth()
   const [records, setRecords] = useState<MaintenanceRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [openOnly, setOpenOnly] = useState(true)
@@ -140,6 +142,7 @@ export default function MaintenancePage() {
                     </td>
                     <td className="px-6 py-4">
                       <select
+                        disabled={!canEdit}
                         value={r.priority}
                         onChange={(e) => patch(r.id, { priority: e.target.value })}
                         className={`${inputClass} py-1.5 capitalize`}
@@ -153,6 +156,7 @@ export default function MaintenancePage() {
                     </td>
                     <td className="px-6 py-4">
                       <select
+                        disabled={!canEdit}
                         value={r.status}
                         onChange={(e) => patch(r.id, { status: e.target.value })}
                         className={`${inputClass} py-1.5 capitalize`}
@@ -170,13 +174,13 @@ export default function MaintenancePage() {
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button
+                      {canManage && <button
                         aria-label={`Delete ${r.title}`}
                         className="text-gray-300 hover:text-red-600"
                         onClick={() => remove(r)}
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}
