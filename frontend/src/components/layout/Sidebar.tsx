@@ -13,6 +13,7 @@ import {
   KeyRound,
   Droplets,
   Network,
+  ServerCog,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import api from '../../services/api'
@@ -47,6 +48,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { to: '/analytics', icon: BarChart3, label: 'Analytics', roles: MONEY },
       { to: '/team', icon: UserCog, label: 'Team', roles: [...MANAGE, 'editor'] },
+      { to: '/system', icon: ServerCog, label: 'System', roles: ['super_admin'] },
     ],
   },
 ]

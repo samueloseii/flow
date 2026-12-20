@@ -19,6 +19,7 @@ const WaterCommitteesPage = lazy(() => import('./components/committees/WaterComm
 const TariffsPage = lazy(() => import('./components/tariffs/TariffsPage'))
 const ReadingsPage = lazy(() => import('./components/readings/ReadingsPage'))
 const UsersPage = lazy(() => import('./components/users/UsersPage'))
+const SystemPage = lazy(() => import('./components/system/SystemPage'))
 const FieldView = lazy(() => import('./components/field/FieldView'))
 const PrintBill = lazy(() => import('./components/billing/PrintBill'))
 
@@ -77,6 +78,7 @@ export default function App() {
         <Route path="/maintenance" element={<MaintenancePage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/team" element={<UsersPage />} />
+        <Route path="/system" element={<SystemPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

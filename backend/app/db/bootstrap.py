@@ -16,10 +16,16 @@ DEFAULT_ADMIN_EMAIL = "admin@flow.app"
 DEFAULT_ADMIN_NAME = "Administrator"
 
 
-def bootstrap() -> None:
+def create_schema() -> None:
+    import app.models  # noqa: F401  — register every table on Base.metadata
+
     run_pre_migrations(engine)
     Base.metadata.create_all(bind=engine)
     run_migrations(engine)
+
+
+def bootstrap() -> None:
+    create_schema()
     db = SessionLocal()
     try:
         if db.query(User).count() > 0:
